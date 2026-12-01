@@ -62,16 +62,31 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jpg]);
 
-  // 3) 사진이 올라가면: PNG + 움짤(GIF) + 영상을 만들어 같이 올림 → 휴대폰에서 받을 수 있게
+  // 3) 움짤(GIF) + 영상: 업로드를 기다리지 않고 사진이 완성되자마자 바로 만들기 시작
+  const made = useRef<{ png?: string; gif?: string; video?: string }>({});
+  const pushed = useRef(new Set<string>());
+  const uploadRef = useRef(upload);
+  uploadRef.current = upload;
+  // 만들어진 것 중 아직 안 올린 걸 올림 (업로드가 끝난 뒤에만)
+  const flush = () => {
+    const u = uploadRef.current;
+    if (u.state !== 'done') return;
+    for (const [k, data] of Object.entries(made.current)) {
+      if (!data || pushed.current.has(k) || data.length >= 5_400_000) continue;
+      pushed.current.add(k);
+      fetch(`/api/photos/${u.id}/assets`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }).catch(() => undefined);
+    }
+  };
   useEffect(() => {
-    if (upload.state !== 'done' || !png || motionStarted.current) return;
+    if (upload.state === 'done') flush();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upload]);
+
+  useEffect(() => {
+    if (!png || motionStarted.current) return;
     motionStarted.current = true;
-    const id = upload.id;
-    const push = (data: string) =>
-      data.length < 5_400_000
-        ? fetch(`/api/photos/${id}/assets`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }).catch(() => undefined)
-        : Promise.resolve(undefined);
-    push(png);
+    made.current.png = png;
+    flush();
     (async () => {
       const clips = pickedClips(session);
       if (!clips.some((c) => c?.length)) {
@@ -80,17 +95,19 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
       }
       setMotion({ state: 'making' });
       try {
-        const opts = stripOptions(session);
-        const small = motionFrames(opts, clips, 300);
-        const gifBlob = await encodeGif(small);
+        await new Promise((r) => setTimeout(r, 60)); // 완성 사진이 먼저 화면에 뜨게
+        const { frames, seq } = await motionFrames(stripOptions(session), clips);
+        const gifBlob = await encodeGif(frames, seq);
         const gif = URL.createObjectURL(gifBlob);
         setMotion((m) => ({ ...m, state: 'making', gif }));
         setShowMotion(true);
-        push(await blobToDataUrl(gifBlob));
-        const vid = await recordVideo(motionFrames(opts, clips, 600));
+        made.current.gif = await blobToDataUrl(gifBlob);
+        flush();
+        const vid = await recordVideo(frames, seq);
         if (vid) {
           setMotion({ state: 'done', gif, video: URL.createObjectURL(vid.blob), videoExt: vid.ext });
-          push(await blobToDataUrl(vid.blob));
+          made.current.video = await blobToDataUrl(vid.blob);
+          flush();
         } else setMotion({ state: 'done', gif });
       } catch (e) {
         console.error(e);
@@ -98,7 +115,7 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [upload, png]);
+  }, [png]);
 
   // 갤러리 동의 변경
   async function toggleGallery(v: boolean) {
