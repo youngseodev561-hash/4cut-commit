@@ -5,13 +5,15 @@ import 'server-only';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { put } from '@vercel/blob';
+import { get, put } from '@vercel/blob';
 import { getJSON, setJSON, listPush, listRange, listRemove, del } from './kv';
 
 const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.DATA_DIR ?? 'data');
 const PHOTO_DIR = path.join(DATA_DIR, 'photos');
 export const retentionDays = Number(process.env.RETENTION_DAYS ?? 7);
 const usingBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
+// Blob 저장소가 비공개(Private)면 파일을 /files/[id] 경로로 대신 내려준다. 공개 저장소도 같은 방식으로 동작.
+const BLOB_ACCESS: 'public' | 'private' = process.env.BLOB_ACCESS === 'public' ? 'public' : 'private';
 const ID_RE = /^[A-Za-z0-9]{10}$/;
 
 export interface PhotoMeta {
@@ -21,8 +23,10 @@ export interface PhotoMeta {
   frame: string;
   url: string; // 이미지 주소
   downloadUrl: string; // 저장용 주소
+  /** Blob 저장소 안 경로 (배포 모드) */
+  blobPath?: string;
   /** 같이 저장한 PNG · 움짤(GIF) · 영상 */
-  assets?: Partial<Record<AssetKind, { url: string; downloadUrl: string; ext: string }>>;
+  assets?: Partial<Record<AssetKind, { url: string; downloadUrl: string; ext: string; blobPath?: string; type?: string }>>;
 }
 
 export type AssetKind = 'png' | 'gif' | 'video';
@@ -43,19 +47,17 @@ export const isValidId = (id: string) => ID_RE.test(id);
 export async function savePhoto(img: Buffer, contentType: 'image/png' | 'image/jpeg', meta: { gallery: boolean; frame: string }): Promise<PhotoMeta> {
   const id = newId();
   const ext = contentType === 'image/png' ? 'png' : 'jpg';
-  let url: string;
-  let downloadUrl: string;
+  const url = `/files/${id}`;
+  const downloadUrl = `/files/${id}?download`;
+  let blobPath: string | undefined;
   if (usingBlob) {
-    const r = await put(`photos/${id}.${ext}`, img, { access: 'public', contentType, addRandomSuffix: false });
-    url = r.url;
-    downloadUrl = r.downloadUrl;
+    blobPath = `photos/${id}.${ext}`;
+    await put(blobPath, img, { access: BLOB_ACCESS, contentType, addRandomSuffix: false });
   } else {
     await fs.mkdir(PHOTO_DIR, { recursive: true });
     await fs.writeFile(path.join(PHOTO_DIR, `${id}.${ext}`), img);
-    url = `/files/${id}`;
-    downloadUrl = `/files/${id}?download`;
   }
-  const full: PhotoMeta = { id, createdAt: new Date().toISOString(), ...meta, url, downloadUrl };
+  const full: PhotoMeta = { id, createdAt: new Date().toISOString(), ...meta, url, downloadUrl, ...(blobPath ? { blobPath } : {}) };
   await setJSON(`photo:${id}`, full, retentionDays * 86400);
   await listPush('photos', id, 2000);
   if (!usingBlob) cleanupLocal().catch(() => undefined);
@@ -87,21 +89,19 @@ export async function saveAsset(id: string, data: Buffer, contentType: string): 
   const meta = await getMeta(id);
   const t = ASSET_TYPES[contentType];
   if (!meta || !t) return null;
-  let url: string;
-  let downloadUrl: string;
+  const url = `/files/${id}?asset=${t.kind}`;
+  const downloadUrl = `/files/${id}?asset=${t.kind}&download`;
+  let blobPath: string | undefined;
   if (usingBlob) {
-    const r = await put(`photos/${id}-${t.kind}.${t.ext}`, data, { access: 'public', contentType, addRandomSuffix: false, allowOverwrite: true });
-    url = r.url;
-    downloadUrl = r.downloadUrl;
+    blobPath = `photos/${id}-${t.kind}.${t.ext}`;
+    await put(blobPath, data, { access: BLOB_ACCESS, contentType, addRandomSuffix: false, allowOverwrite: true });
   } else {
     await fs.mkdir(PHOTO_DIR, { recursive: true });
     await fs.writeFile(path.join(PHOTO_DIR, `${id}-${t.kind}.${t.ext}`), data);
-    url = `/files/${id}?asset=${t.kind}`;
-    downloadUrl = `/files/${id}?asset=${t.kind}&download`;
   }
   // 동시에 여러 개 올라와도 서로 덮어쓰지 않게 최신 정보를 다시 읽어서 합침
   const latest = (await getMeta(id)) ?? meta;
-  const next: PhotoMeta = { ...latest, assets: { ...latest.assets, [t.kind]: { url, downloadUrl, ext: t.ext } } };
+  const next: PhotoMeta = { ...latest, assets: { ...latest.assets, [t.kind]: { url, downloadUrl, ext: t.ext, type: contentType, ...(blobPath ? { blobPath } : {}) } } };
   const left = Math.max(60, Math.round((Date.parse(meta.createdAt) + retentionDays * 86400_000 - Date.now()) / 1000));
   await setJSON(`photo:${id}`, next, left);
   return next;
@@ -147,4 +147,27 @@ async function cleanupLocal() {
       await listRemove('photos', id);
     }
   }
+}
+
+
+/** 배포 모드: Blob 저장소에서 사진 또는 딸린 파일을 스트림으로 읽기 */
+export async function readBlobFile(id: string, kind: string | null): Promise<{ stream: ReadableStream<Uint8Array>; type: string; ext: string } | null> {
+  if (!usingBlob) return null;
+  const meta = await getMeta(id);
+  if (!meta) return null;
+  let blobPath: string | undefined;
+  let ext: string;
+  if (kind) {
+    const a = meta.assets?.[kind as AssetKind];
+    if (!a) return null;
+    blobPath = a.blobPath;
+    ext = a.ext;
+  } else {
+    blobPath = meta.blobPath;
+    ext = blobPath?.endsWith('.png') ? 'png' : 'jpg';
+  }
+  if (!blobPath) return null;
+  const r = await get(blobPath, { access: BLOB_ACCESS });
+  if (!r || r.statusCode !== 200) return null;
+  return { stream: r.stream, type: r.blob.contentType, ext };
 }
