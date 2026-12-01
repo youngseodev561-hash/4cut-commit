@@ -11,7 +11,8 @@ import { getJSON, setJSON, listPush, listRange, listRemove, del } from './kv';
 const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.DATA_DIR ?? 'data');
 const PHOTO_DIR = path.join(DATA_DIR, 'photos');
 export const retentionDays = Number(process.env.RETENTION_DAYS ?? 7);
-const usingBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
+// 새 Blob 저장소는 토큰 대신 BLOB_STORE_ID + Vercel OIDC로 연결됨
+const usingBlob = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 // Blob 저장소가 비공개(Private)면 파일을 /files/[id] 경로로 대신 내려준다. 공개 저장소도 같은 방식으로 동작.
 const BLOB_ACCESS: 'public' | 'private' = process.env.BLOB_ACCESS === 'public' ? 'public' : 'private';
 const ID_RE = /^[A-Za-z0-9]{10}$/;
