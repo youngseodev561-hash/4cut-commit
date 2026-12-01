@@ -383,3 +383,95 @@ a { color: inherit; }
 .m-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .m-grid .btn { min-height: 52px; font-size: 14px; padding: 0 8px; gap: 6px; }
 .m-grid .btn.is-wait { opacity: 0.35; pointer-events: none; }
+
+/* ==========================================================
+   아이패드 세로 (12.9" = 1024×1366 기준, 761px 이상 세로 화면)
+   위에서 아래로 읽히게 쌓고, 터치 영역과 글자를 키움
+   ========================================================== */
+@media (orientation: portrait) and (min-width: 761px) {
+  .topbar { padding: 22px 40px; font-size: 15px; }
+  .pad { padding: 28px 40px; }
+  .footbar { padding: 20px 40px 36px; border-top: 1px solid var(--ink); }
+  .h1 { font-size: 48px; }
+  .prompt { font-size: 17px; }
+  .btn { min-height: 64px; font-size: 19px; padding: 0 28px; }
+  .btn-primary { min-height: 84px; font-size: 25px; padding: 0 52px; }
+
+  /* 시작: 글 → 사진 띠 순서로 세로 배치 */
+  .start-main { flex-direction: column; align-items: stretch; justify-content: center; gap: 36px; padding: 32px 64px 40px; }
+  .start-main > section:first-of-type { flex: none !important; gap: 24px !important; }
+  .start-title { font-size: 136px; }
+  .start-lead { font-size: 26px !important; }
+  .start-cta .btn { min-height: 100px !important; font-size: 32px !important; padding: 0 64px; }
+  .start-cta span { font-size: 18px !important; }
+  .start-strips { width: 100% !important; height: auto !important; flex: 1 1 0 !important; min-height: 420px; }
+  .start-strips canvas { height: 92% !important; }
+  .start-strips canvas:first-child { left: calc(50% - 300px) !important; }
+  .start-strips canvas:last-child { left: calc(50% + 40px) !important; }
+  .start-foot { font-size: 16px; }
+  .start-foot div { padding: 26px 24px; }
+  .start-foot div:first-child { padding-left: 40px; }
+
+  /* 프레임: 컨셉 탭 3×2, 카드는 크게 가로 스크롤 */
+  .frame-head { padding: 28px 40px 0 !important; gap: 18px !important; }
+  .concept-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .concept-tabs button { height: 80px; border-bottom: 1px solid var(--ink); }
+  .concept-tabs button:nth-child(3n) { border-right: 0; }
+  .concept-tabs button:nth-last-child(-n + 3) { border-bottom: 0; }
+  .concept-tabs b { font-size: 21px; }
+  .frame-row { justify-content: flex-start; overflow-x: auto; padding: 24px 40px; gap: 20px; scroll-snap-type: x mandatory; scroll-padding: 40px; scrollbar-width: none; }
+  .frame-row .frame-card { width: 292px; scroll-snap-align: start; padding: 18px; }
+  .frame-card .name { font-size: 20px; }
+  .frame-card .meta .muted { font-size: 15px !important; }
+
+  /* 촬영: 카메라 크게 위, 아래에 찍힌 컷 · 타이머 · 돌아가기 */
+  .shoot-body { flex-direction: column; gap: 22px !important; }
+  .viewfinder { flex: 1 1 auto; min-height: 0; }
+  .vf-tip { font-size: 20px !important; }
+  .shoot-go { min-height: 108px !important; font-size: 34px !important; padding: 0 72px !important; }
+  .count > span { font-size: 20px !important; }
+  .shoot-side { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto; gap: 16px 24px; align-items: end; }
+  .shoot-side > :first-child { grid-column: 1 / -1; }
+  .shoot-side .log { display: none; }
+  .thumbs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .thumbs > div { font-size: 15px; }
+  .shoot-side .seg button { min-height: 64px; font-size: 20px; }
+  .shoot-side > .btn { min-height: 64px; }
+
+  /* 고르기: 사진 2열 크게, 미리보기는 오른쪽에 좁게 */
+  .select-body { gap: 28px !important; }
+  .shot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
+  .shot .num { width: 48px; height: 48px; font-size: 22px; }
+  .select-aside { width: 200px !important; }
+
+  /* 꾸미기: 왼쪽 띠 / 오른쪽 도구 유지, 도구 크게 */
+  .deco-left { width: 48%; }
+  .deco-right { gap: 22px !important; padding: 28px 32px !important; }
+  .tabs button { height: 68px; font-size: 20px; }
+  .filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .filter-grid span { font-size: 16px; }
+  .stamp-grid { gap: 10px; }
+  .stamp-grid button { height: 68px; font-size: 22px; }
+  .swatches { gap: 12px; }
+  .swatches button { width: 56px; height: 56px; }
+  .sizes .size { width: 64px; height: 64px; }
+  .chips { gap: 10px; }
+  .chip { min-height: 56px; padding: 0 18px; font-size: 17px; }
+  .field input { height: 64px; font-size: 20px; }
+  .deco-zoom .zbtn { min-height: 60px; font-size: 18px; }
+  .deco-zoom .zbtn.num { width: 60px; }
+
+  /* 결과: 사진 위에 크게, 아래에 출력 · QR · 저장 */
+  .body:has(> .result-left) { flex-direction: column; }
+  .result-left { width: 100%; height: 45%; flex: none; padding: 24px 24px 84px; }
+  .result-left .motion-toggle { bottom: 18px; }
+  .result-gears { display: none !important; }
+  .result-left img { max-height: none; }
+  .result-right { padding: 28px 40px 32px !important; gap: 22px !important; overflow-y: auto; }
+  .result-h1 { font-size: 46px !important; }
+  .cards { gap: 20px; }
+  .card { padding: 24px; }
+  .qr { width: 180px; height: 180px; }
+  .save-row .btn { min-height: 60px; font-size: 18px; padding: 0 24px; }
+  .motion-toggle button { min-width: 100px; min-height: 52px; font-size: 17px; }
+}
