@@ -8,6 +8,7 @@ import ShootScreen from './ShootScreen';
 import SelectScreen from './SelectScreen';
 import DecorateScreen from './DecorateScreen';
 import ResultScreen from './ResultScreen';
+import SoundLayer from './SoundLayer';
 
 const IDLE_MS = 120_000; // 2분 동안 아무 입력 없으면 처음으로
 
@@ -41,16 +42,25 @@ export default function Kiosk() {
   }, [step, reset]);
 
   if (!session) return <div className="kiosk" />;
+  const s = session;
 
+  return (
+    <>
+      {screen()}
+      <SoundLayer step={step} />
+    </>
+  );
+
+  function screen() {
   switch (step) {
     case 'start':
       return <StartScreen onStart={() => setStep('frame')} />;
     case 'frame':
-      return <FrameScreen session={session} patch={patch} onBack={reset} onNext={() => setStep('shoot')} />;
+      return <FrameScreen session={s} patch={patch} onBack={reset} onNext={() => setStep('shoot')} />;
     case 'shoot':
       return (
         <ShootScreen
-          session={session}
+          session={s}
           patch={patch}
           onCancel={() => setStep('frame')}
           onDone={(shots) => {
@@ -60,10 +70,11 @@ export default function Kiosk() {
         />
       );
     case 'select':
-      return <SelectScreen session={session} patch={patch} onRetake={() => setStep('shoot')} onNext={() => setStep('decorate')} />;
+      return <SelectScreen session={s} patch={patch} onRetake={() => setStep('shoot')} onNext={() => setStep('decorate')} />;
     case 'decorate':
-      return <DecorateScreen session={session} patch={patch} onBack={() => setStep('select')} onNext={() => setStep('result')} />;
+      return <DecorateScreen session={s} patch={patch} onBack={() => setStep('select')} onNext={() => setStep('result')} />;
     case 'result':
-      return <ResultScreen session={session} onDone={reset} />;
+      return <ResultScreen session={s} onDone={reset} />;
+  }
   }
 }

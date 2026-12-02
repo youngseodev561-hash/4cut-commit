@@ -475,3 +475,12 @@ a { color: inherit; }
   .save-row .btn { min-height: 60px; font-size: 18px; padding: 0 24px; }
   .motion-toggle button { min-width: 100px; min-height: 52px; font-size: 17px; }
 }
+
+/* ---------- 배경음악 켜기/끄기 ---------- */
+.sound-toggle { position: fixed; left: 50%; top: 10px; translate: -50% 0; z-index: 50; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); background: rgba(255,255,255,0.85); color: #0a0a0a; backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+.sound-toggle:not(.is-off) svg { animation: bgm-bob 0.94s ease-in-out infinite; }
+.sound-toggle.is-off { opacity: 0.55; }
+@keyframes bgm-bob { 50% { transform: translateY(-2px) rotate(-6deg); } }
+@media print { .sound-toggle { display: none !important; } }
+@media (max-width: 760px) { .sound-toggle { width: 36px; height: 36px; top: 8px; } .sound-toggle svg { width: 18px; height: 18px; } }
+@media (orientation: portrait) and (min-width: 761px) { .sound-toggle { top: 14px; width: 46px; height: 46px; } }

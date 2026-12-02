@@ -155,3 +155,95 @@ export function shutter(volume = 0.7) {
     n.stop(t + d + 0.06);
   });
 }
+
+// ---------- 귀여운 터치 사운드 ----------
+function blip(c: AudioContext, t: number, f0: number, f1: number, dur: number, vol: number, type: OscillatorType = 'sine') {
+  const o = c.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+let popN = 0;
+/** 일반 버튼: 뽁 (누를 때마다 음이 살짝 달라짐) */
+export function pop(volume = 0.32) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  const base = [660, 740, 830, 880, 990][popN++ % 5];
+  blip(c, t, base * 0.75, base * 1.6, 0.11, volume);
+  blip(c, t + 0.005, base * 2, base * 3, 0.05, volume * 0.15, 'triangle');
+}
+
+/** 다음 단계: 또로롱 ↗ */
+export function nextChime(volume = 0.28) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  [1047, 1319, 1568, 2093].forEach((f, i) => blip(c, t + i * 0.055, f, f * 1.01, 0.22, volume * (i === 3 ? 0.9 : 0.7), 'triangle'));
+}
+
+/** 뒤로/취소: 뿅 ↘ */
+export function backBlip(volume = 0.3) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  blip(c, t, 900, 380, 0.16, volume);
+}
+
+/** 고르기/선택: 퐁 + 반짝 */
+export function select(volume = 0.3) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  blip(c, t, 520, 1040, 0.1, volume);
+  blip(c, t + 0.06, 1568, 1580, 0.18, volume * 0.5, 'triangle');
+}
+
+/** 스티커·도장 붙이기: 뾰옹 */
+export function boing(volume = 0.32) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  const o = c.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(300, t);
+  o.frequency.exponentialRampToValueAtTime(900, t + 0.08);
+  o.frequency.exponentialRampToValueAtTime(600, t + 0.2);
+  const lfo = c.createOscillator();
+  lfo.frequency.value = 28;
+  const lg = c.createGain();
+  lg.gain.value = 40;
+  lfo.connect(lg).connect(o.frequency);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(volume, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+  o.connect(g).connect(c.destination);
+  o.start(t);
+  lfo.start(t);
+  o.stop(t + 0.3);
+  lfo.stop(t + 0.3);
+}
+
+/** 완성: 짜잔 팡파레 */
+export function fanfare(volume = 0.3) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  const notes: [number, number, number][] = [
+    [784, 0, 0.12], [784, 0.13, 0.12], [784, 0.26, 0.12], [1047, 0.4, 0.5],
+  ];
+  for (const [f, d, len] of notes) {
+    blip(c, t + d, f, f, len + 0.15, volume * 0.55, 'square');
+    blip(c, t + d, f * 2, f * 2, len, volume * 0.2, 'triangle');
+  }
+  [1319, 1568, 2093, 2637].forEach((f, i) => blip(c, t + 0.45 + i * 0.05, f, f, 0.5, volume * 0.35, 'triangle'));
+}

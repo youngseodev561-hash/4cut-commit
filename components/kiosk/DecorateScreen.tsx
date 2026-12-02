@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONCEPTS, FILTERS, STRIP_H, STRIP_W, conceptOf, isLogoStamp, LOGO_STAMP, LOGO_STAMP_WHITE, slotRects, stickerSize, type ConceptId, type Sticker, type Stroke } from '@/lib/strip';
 import { stripOptions, type Patch, type Session } from './session';
 import { ArrowLeft, ArrowRight, StripCanvas, TopBar } from './ui';
+import { boing } from '@/lib/sfx';
 
 type Tab = 'filter' | 'pen' | 'stamp' | 'sticker' | 'text';
 
@@ -81,6 +82,7 @@ export default function DecorateScreen({ session, patch, onBack, onNext }: { ses
   function addSticker(s: Omit<Sticker, 'id'>) {
     if (session.stickers.length >= MAX_STICKERS) return;
     const full = { ...s, id: uid() };
+    boing();
     patch({ stickers: [...session.stickers, full] });
     return full.id;
   }
