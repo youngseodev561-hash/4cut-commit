@@ -2,7 +2,7 @@
 
 import { Gear, GearLoader } from '@/components/brand';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FILTERS, slotAspect } from '@/lib/strip';
+import { CAMEO, FILTERS, deanSrc, slotAspect } from '@/lib/strip';
 import { beep, shutter } from '@/lib/sfx';
 import { TOTAL_SHOTS, type Patch, type Session, type Shot } from './session';
 import { ArrowLeft, TopBar } from './ui';
@@ -178,6 +178,17 @@ export default function ShootScreen({ session, patch, onCancel, onDone }: { sess
           {/* 실제 사진 칸과 똑같은 비율로 잘라서 보여줌 = 찍히는 그대로 */}
           <div className="vf-shot">
             <video ref={videoRef} playsInline muted style={{ display: fake ? 'none' : undefined, filter: FILTERS.find((f) => f.id === session.filter)?.css }} />
+            {session.frame === 'dean' && (
+              // 학과장님이 사진 칸에 찍힐 자리 그대로 미리 서 계심 → 옆에서 포즈!
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={shots.length}
+                className="vf-cameo"
+                src={deanSrc(session.cameos[Math.min(shots.length, session.cameos.length - 1)])}
+                alt="학과장님"
+                style={{ height: `${CAMEO.h * 100}%`, right: `${CAMEO.right * 100}%`, bottom: `${CAMEO.bottom * 100}%` }}
+              />
+            )}
             {corner({ top: 14, left: 14 }, { borderTopWidth: b, borderLeftWidth: b })}
             {corner({ top: 14, right: 14 }, { borderTopWidth: b, borderRightWidth: b })}
             {corner({ bottom: 14, left: 14 }, { borderBottomWidth: b, borderLeftWidth: b })}

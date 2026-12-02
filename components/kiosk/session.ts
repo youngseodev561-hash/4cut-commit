@@ -1,5 +1,5 @@
 import type { FilterId, FrameId, Sticker, Stroke, StripOptions } from '@/lib/strip';
-import { randomHash, todayLabel } from '@/lib/strip';
+import { DEAN_FILES, randomHash, todayLabel } from '@/lib/strip';
 
 export type Step = 'start' | 'frame' | 'shoot' | 'select' | 'decorate' | 'result';
 
@@ -26,6 +26,18 @@ export interface Session {
   showHash: boolean;
   hash: string;
   date: string;
+  /** 학과장님 프레임: 촬영 컷마다 같이 찍힐 학과장님 스티커 번호 */
+  cameos: number[];
+}
+
+/** 겹치지 않게 학과장님 표정 6개 뽑기 */
+export function pickCameos() {
+  const all = DEAN_FILES.map((_, i) => i);
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all.slice(0, TOTAL_SHOTS);
 }
 
 export function newSession(): Session {
@@ -42,6 +54,7 @@ export function newSession(): Session {
     showHash: true,
     hash: randomHash(),
     date: todayLabel(),
+    cameos: pickCameos(),
   };
 }
 
@@ -60,6 +73,7 @@ export function stripOptions(s: Session): StripOptions {
     showHash: s.showHash,
     hash: s.hash,
     date: s.date,
+    cameos: [0, 1, 2, 3].map((i) => (s.picked[i] !== undefined ? s.cameos[s.picked[i]] ?? null : null)),
   };
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ART_IDS, ART_NAMES, ART_PREFIX, BUBBLE_PREFIX, CONCEPTS, FILTERS, STRIP_H, STRIP_W, conceptOf, isArt, isBubble, isEmoji, isLogoStamp, LOGO_STAMP, LOGO_STAMP_WHITE, slotRects, stickerSize, type ConceptId, type Sticker, type Stroke } from '@/lib/strip';
 import { drawArt, type ArtId } from '@/lib/art';
+import { DEAN_FILES, DEAN_PREFIX, deanSrc, isDean } from '@/lib/strip';
 import { stripOptions, type Patch, type Session } from './session';
 import { ArrowLeft, ArrowRight, StripCanvas, TopBar } from './ui';
 import { boing } from '@/lib/sfx';
@@ -13,6 +14,7 @@ const PINK = '#ff5fa2';
 const XRED = '#a8101c';
 
 const STICKER_SETS: Record<ConceptId, { list: string[]; tone?: string }> = {
+  dean: { list: [...DEAN_FILES.map((_, i) => `${DEAN_PREFIX}${i}`), '학과장님 최고', '감사합니다♡', '졸업 축하해요', '사랑해요 교수님'], tone: '#ff7eb6' },
   cs: { list: [LOGO_STAMP, LOGO_STAMP_WHITE, '</>', '{ }', ';', 'Hello, World!', 'sudo graduate', 'git push', '// TODO: 취업', 'while(alive)', '404', 'NULL', 'exit(0)', '#include <us>'] },
   gyaru: { list: ['ギャル最強', 'ずっ友だよ', '♡ = true', '盛れすぎ', 'sudo kawaii', '4人組', 'ぴえん', 'ありがと♡', 'NO.1 ギャル', 'LOVE♡'], tone: PINK },
   xmas: { list: ['Merry X-mas', 'Ho Ho Ho', '★ Noel ★', '산타 왔다감', '선물 = 우리', 'Let it snow', 'XOXO', '12.25'], tone: XRED },
@@ -54,6 +56,8 @@ function ArtIcon({ id, size = 46 }: { id: ArtId; size?: number }) {
   return <canvas ref={ref} className="art-icon" style={{ width: size, height: size }} aria-label={ART_NAMES[id]} />;
 }
 function Label({ t }: { t: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (isDean(t)) return <img className="dean-chip" src={deanSrc(Number(t.slice(DEAN_PREFIX.length)))} alt="학과장님" />;
   if (isArt(t)) return <ArtIcon id={t.slice(ART_PREFIX.length) as ArtId} />;
   if (isBubble(t)) return <>{t.slice(BUBBLE_PREFIX.length)}</>;
   if (!isLogoStamp(t)) return <>{t}</>;
@@ -423,15 +427,15 @@ export default function DecorateScreen({ session, patch, onBack, onNext }: { ses
                   </button>
                 ))}
               </div>
-              <div className={`chips sticker-pick is-${stickerSet === 'art' || stickerSet === 'emoji' ? 'icons' : 'words'}`}>
+              <div className={`chips sticker-pick is-${stickerSet === 'art' || stickerSet === 'emoji' || stickerSet === 'dean' ? 'icons' : 'words'}`}>
                 {stickerList(stickerSet).map(({ t, tone }, i) => (
                   <button
                     key={t + i}
-                    className={`chip${tone && !isLogoStamp(t) && !isArt(t) ? ' tone' : ''}${isLogoStamp(t) ? ' logo' : ''}${isArt(t) || isEmoji(t) ? ' pic' : ''}${isBubble(t) ? ' bubble' : ''}`}
-                    style={tone && !isLogoStamp(t) && !isArt(t) ? { background: tone } : undefined}
+                    className={`chip${tone && !isLogoStamp(t) && !isArt(t) && !isDean(t) ? ' tone' : ''}${isLogoStamp(t) ? ' logo' : ''}${isArt(t) || isEmoji(t) || isDean(t) ? ' pic' : ''}${isBubble(t) ? ' bubble' : ''}`}
+                    style={tone && !isLogoStamp(t) && !isArt(t) && !isDean(t) ? { background: tone } : undefined}
                     disabled={session.stickers.length >= MAX_STICKERS}
                     onClick={() => {
-                      const pic = isArt(t) || isEmoji(t);
+                      const pic = isArt(t) || isEmoji(t) || isDean(t);
                       const id = addSticker({ text: t, x: STRIP_W / 2 + (Math.random() - 0.5) * 200, y: STRIP_H * (0.15 + Math.random() * 0.65), rot: Math.round((Math.random() - 0.5) * 16), dark: i % 2 === 0, tone, scale: pic ? 1 : undefined });
                       if (id) setSel(id);
                     }}

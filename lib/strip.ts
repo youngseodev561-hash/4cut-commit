@@ -5,14 +5,15 @@ import { ART_PREFIX, BUBBLE_PREFIX, EMOJI_FONT, drawArt, drawBubble, isArt, isBu
 export const STRIP_W = 600;
 export const STRIP_H = 1800;
 
-export type ConceptId = 'cs' | 'gyaru' | 'cute' | 'xmas' | 'last' | 'basic';
+export type ConceptId = 'cs' | 'dean' | 'gyaru' | 'cute' | 'xmas' | 'last' | 'basic';
 export type FrameId =
   | 'snake' | 'terminal' | 'ide' | 'git' | 'binary'
   | 'galPink' | 'galBlack'
   | 'xmasRed' | 'xmasSnow'
   | 'bye2026' | 'receipt'
   | 'mallang' | 'bugBuddy' | 'byteBuddies' | 'pixelParty'
-  | 'classicWhite' | 'classicBlack';
+  | 'classicWhite' | 'classicBlack'
+  | 'dean';
 export type FilterId = 'original' | 'mono' | 'contrast' | 'soft' | 'invert';
 
 export interface Sticker {
@@ -44,10 +45,13 @@ export interface StripOptions {
   showHash: boolean;
   hash: string;
   date: string;
+  /** 학과장님 프레임: 칸마다 들어갈 학과장님 스티커 번호 (DEAN_FILES 순서) */
+  cameos?: (number | null)[];
 }
 
 export const CONCEPTS: { id: ConceptId; name: string; sub: string; frames: FrameId[]; defaultFilter: FilterId; defaultMessage: string }[] = [
   { id: 'cs', name: '컴소과', sub: 'DEV MODE', frames: ['snake', 'terminal', 'ide', 'git', 'binary'], defaultFilter: 'mono', defaultMessage: '우리의 마지막 학기' },
+  { id: 'dean', name: '학과장님', sub: 'WITH DEAN', frames: ['dean'], defaultFilter: 'original', defaultMessage: '학과장님과 함께한 졸업 ♡' },
   { id: 'gyaru', name: '일본 갸루', sub: 'ギャル', frames: ['galPink', 'galBlack'], defaultFilter: 'original', defaultMessage: '最強4人組' },
   { id: 'cute', name: '말랑 귀염', sub: 'TINY & CUTE', frames: ['byteBuddies', 'pixelParty', 'mallang', 'bugBuddy'], defaultFilter: 'soft', defaultMessage: '오늘도 말랑하게' },
   { id: 'xmas', name: '크리스마스', sub: 'XMAS', frames: ['xmasRed', 'xmasSnow'], defaultFilter: 'original', defaultMessage: '우리의 크리스마스' },
@@ -61,6 +65,7 @@ export const FRAMES: { id: FrameId; concept: ConceptId; name: string; desc: stri
   { id: 'ide', concept: 'cs', name: 'IDE', desc: '에디터 창처럼 깔끔하게' },
   { id: 'git', concept: 'cs', name: 'GIT LOG', desc: '컷마다 하나의 커밋' },
   { id: 'binary', concept: 'cs', name: 'BINARY', desc: '0과 1로 쓴 졸업 축하' },
+  { id: 'dean', concept: 'dean', name: 'WITH 학과장님', desc: '학과장님이 컷마다 옆에서 같이 찍혀요' },
   { id: 'galPink', concept: 'gyaru', name: 'GAL PINK', desc: '핫핑크 프리쿠라' },
   { id: 'galBlack', concept: 'gyaru', name: 'GAL BLACK', desc: '블랙 + 핑크 반짝이' },
   { id: 'byteBuddies', concept: 'cute', name: 'BYTE BUDDIES', desc: '컴퓨터 친구들이 다 같이 축하' },
@@ -132,7 +137,38 @@ const THEMES: Record<FrameId, Theme> = {
   receipt: T({ bg: '#fbfbf7', fg: '#0a0a0a', ph: '#e6e6e3', left: 42, right: 42, top: 150, bottom: 318, gap: 18 }),
   classicWhite: T({ bg: '#ffffff', fg: '#0a0a0a', left: 30, right: 30, top: 30, bottom: 168, gap: 18 }),
   classicBlack: T({ bg: '#0a0a0a', fg: '#ffffff', ...DARK, left: 30, right: 30, top: 30, bottom: 168, gap: 18 }),
+  dean: T({ bg: '#dceeff', fg: '#1f3a5f', sub: '#5b7896', ph: '#f3f9ff', top: 222, bottom: 190, gap: 24, left: 40, right: 40, radius: 26, border: { color: '#ffffff', width: 12 } }),
 };
+
+// ---------- 학과장님 스티커 (컷마다 옆에 같이 찍힘) ----------
+export const DEAN_FILES = ['01_hi', '02_huh', '03_hehe', '04_sleepy', '05_cry', '06_wow', '07_good', '08_tsk', '09_eat', '10_yum', '11_blank', '12_shine', '13_ugh', '14_love', '15_haha', '16_fighting'];
+export const DEAN_PREFIX = '@dean:';
+export const isDean = (t: string) => t.startsWith(DEAN_PREFIX);
+export const deanSrc = (i: number) => `/dean/${DEAN_FILES[i % DEAN_FILES.length]}.png`;
+const deanImgs: (HTMLImageElement | undefined)[] = [];
+let deanLoad: Promise<void> | null = null;
+export function ensureDean() {
+  if (typeof window === 'undefined') return Promise.resolve();
+  deanLoad ??= Promise.all(DEAN_FILES.map((_, i) => loadImg(deanSrc(i)).then((im) => void (deanImgs[i] = im)))).then(() => undefined);
+  return deanLoad;
+}
+/** 학과장님이 사진 칸 오른쪽 아래에 서 있는 위치 (칸 안쪽 기준 비율) — 촬영 화면 미리보기와 똑같이 씀 */
+export const CAMEO = { h: 0.84, right: 0.0, bottom: -0.02 };
+function drawCameo(ctx: CanvasRenderingContext2D, r: Rect, t: Theme, idx: number) {
+  const img = deanImgs[idx];
+  if (!img) return;
+  const bw = t.border?.width ?? 0;
+  const inner = { x: r.x + bw, y: r.y + bw, w: r.w - bw * 2, h: r.h - bw * 2 };
+  const h = inner.h * CAMEO.h;
+  const w = (h * img.naturalWidth) / img.naturalHeight;
+  ctx.save();
+  pathRect(ctx, inner, t.radius ? Math.max(0, t.radius - bw) : 0);
+  ctx.clip();
+  ctx.shadowColor = 'rgba(0,0,0,0.18)';
+  ctx.shadowBlur = 10;
+  ctx.drawImage(img, inner.x + inner.w * (1 - CAMEO.right) - w, inner.y + inner.h * (1 - CAMEO.bottom) - h, w, h);
+  ctx.restore();
+}
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
@@ -1031,6 +1067,50 @@ function drawChrome(ctx: CanvasRenderingContext2D, o: StripOptions, t: Theme, sl
       break;
     }
 
+    case 'dean': {
+      const r0 = rng(77);
+      // 배경: 하트 · 반짝이 · 구름
+      ctx.lineWidth = 4;
+      [[70, 1760, 30], [548, 80, 30]].forEach(([cx0, cy0, rr]) => {
+        cloud(ctx, cx0, cy0, rr);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      });
+      for (let i = 0; i < 14; i++) {
+        const edge = r0() > 0.5;
+        const px = edge ? 16 + r0() * 16 : STRIP_W - 16 - r0() * 16;
+        const py = 240 + r0() * 1340;
+        if (i % 2) {
+          ctx.fillStyle = ['#ff7eb6', '#ffd36b', '#8ec5ff'][i % 3];
+          star5(ctx, px, py, 6 + r0() * 5);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#ff9ec7';
+          heart(ctx, px, py, 10 + r0() * 6, true);
+        }
+      }
+      ctx.textAlign = 'center';
+      ctx.font = `400 30px ${POP}`;
+      outlinedText(ctx, '학과장님과 함께하는', cx, 88, '#1f3a5f', '#ffffff', 10);
+      ctx.font = `400 74px ${POP}`;
+      outlinedText(ctx, '인생네컷', cx, 176, '#ff5fa2', '#ffffff', 14);
+      ctx.fillStyle = '#ffd36b';
+      star5(ctx, cx - 196, 140, 16);
+      ctx.fill();
+      star5(ctx, cx + 200, 120, 12);
+      ctx.fill();
+      ctx.fillStyle = '#ff7eb6';
+      heart(ctx, cx + 214, 170, 18, true);
+      if (msg) {
+        fitFont(ctx, msg, 400, 34, POP, maxW);
+        outlinedText(ctx, msg, cx, fy + 80, '#1f3a5f', '#ffffff', 10);
+      }
+      ctx.font = `400 22px ${MONO}`;
+      ctx.fillStyle = t.sub;
+      if (meta) ctx.fillText(meta, cx, fy + 122);
+      drawLogo(ctx, false, cx - 24, fy + 136, 44);
+      break;
+    }
     case 'classicWhite':
     case 'classicBlack':
       if (o.frame === 'classicWhite') {
@@ -1088,6 +1168,11 @@ export function stickerSize(ctx: CanvasRenderingContext2D, s: Sticker | string) 
   const st: Sticker = typeof s === 'string' ? { id: '', text: s, x: 0, y: 0, rot: 0, dark: true } : s;
   const k0 = st.scale ?? 1;
   if (isArt(st.text)) return { w: Math.round(120 * k0), h: Math.round(120 * k0) };
+  if (isDean(st.text)) {
+    const im = deanImgs[Number(st.text.slice(DEAN_PREFIX.length))];
+    const hh = Math.round(200 * k0);
+    return { w: im ? Math.round((hh * im.naturalWidth) / im.naturalHeight) : hh, h: hh };
+  }
   if (isEmoji(st.text)) {
     ctx.font = `${Math.round(84 * k0)}px ${EMOJI_FONT}`;
     return { w: Math.ceil(ctx.measureText(st.text).width) + 8, h: Math.round(96 * k0) };
@@ -1117,6 +1202,16 @@ function drawSticker(ctx: CanvasRenderingContext2D, s: Sticker) {
       ctx.shadowBlur = 8;
     }
     drawLogo(ctx, white, -w / 2, -h / 2, h);
+    ctx.restore();
+    return;
+  }
+  if (isDean(s.text)) {
+    const im = deanImgs[Number(s.text.slice(DEAN_PREFIX.length))];
+    if (im) {
+      ctx.shadowColor = 'rgba(0,0,0,0.2)';
+      ctx.shadowBlur = 8;
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    }
     ctx.restore();
     return;
   }
@@ -1179,7 +1274,7 @@ const idOf = (x: CanvasImageSource | null) => {
 };
 const baseCache = new Map<string, HTMLCanvasElement>();
 function baseKey(o: StripOptions) {
-  return [o.frame, o.filter, o.message, o.showDate, o.showHash, o.hash, o.date, assetGen, logos.black ? 1 : 0, ...o.photos.map(idOf)].join('|');
+  return [o.frame, o.filter, o.message, o.showDate, o.showHash, o.hash, o.date, assetGen, logos.black ? 1 : 0, deanImgs.filter(Boolean).length, (o.cameos ?? []).join(','), ...o.photos.map(idOf)].join('|');
 }
 
 /** 꾸미기 화면용: 바뀐 게 펜/스티커뿐이면 배경은 다시 안 그림 */
@@ -1213,6 +1308,7 @@ export function renderStrip(canvas: HTMLCanvasElement, o: StripOptions) {
   ctx.fillStyle = t.bg;
   ctx.fillRect(0, 0, STRIP_W, STRIP_H);
   slots.forEach((r, i) => drawSlot(ctx, r, o.photos[i] ?? null, t, filterCss));
+  if (o.frame === 'dean') slots.forEach((r, i) => o.cameos?.[i] != null && drawCameo(ctx, r, t, o.cameos[i]!));
   drawChrome(ctx, o, t, slots);
   if (o.doodles?.length) drawDoodles(ctx, o.doodles);
   o.stickers.forEach((s) => drawSticker(ctx, s));
@@ -1225,6 +1321,7 @@ export async function ensureFonts(sample = '') {
   const jp = `ずっ友♡ギャル最強☆盛れたLOVE4EVER ${sample}`;
   await Promise.all([
     ensureLogos(),
+    ensureDean(),
     document.fonts.load(`400 21px "IBM Plex Mono"`, text),
     document.fonts.load(`500 30px "IBM Plex Mono"`, text),
     document.fonts.load(`600 32px "IBM Plex Mono"`, text),

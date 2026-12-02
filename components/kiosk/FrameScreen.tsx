@@ -6,7 +6,7 @@ import type { Patch, Session } from './session';
 import { ArrowLeft, ArrowRight, StripCanvas, TopBar } from './ui';
 
 function preview(frame: FrameId, message: string): StripOptions {
-  return { frame, photos: [null, null, null, null], filter: 'mono', stickers: [], message, showDate: true, showHash: true, hash: 'a3f9c21', date: '2026.11.07' };
+  return { frame, photos: [null, null, null, null], filter: 'mono', stickers: [], message, showDate: true, showHash: true, hash: 'a3f9c21', date: '2026.11.07', cameos: [0, 6, 13, 15] };
 }
 
 export default function FrameScreen({ session, patch, onBack, onNext }: { session: Session; patch: Patch; onBack: () => void; onNext: () => void }) {

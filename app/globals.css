@@ -567,3 +567,9 @@ a { color: inherit; }
   .qr-big { width: 200px; height: 200px; }
   .qr-list { justify-content: center; }
 }
+.chip.pic .dean-chip { height: 64px; width: auto; display: block; }
+.sticker-pick.is-icons .chip.pic:has(.dean-chip) { min-height: 76px; }
+/* 촬영 화면: 학과장님 미리 서 계시기 */
+.vf-cameo { position: absolute; width: auto; z-index: 1; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25)); animation: cameo-in 0.45s cubic-bezier(.2,1.4,.4,1); transform-origin: bottom right; }
+@keyframes cameo-in { from { transform: translateY(18%) scale(0.85); opacity: 0; } }
+.sticker-pick.is-icons .chip.tone { grid-column: span 2; font-size: 15px; padding: 0 10px; }
