@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { PDFDocument } from 'pdf-lib';
 import { readBlobFile, readLocalAsset, readLocalPhoto } from '@/lib/storage';
 
 export const runtime = 'nodejs';
@@ -8,6 +9,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const { id } = await ctx.params;
   const asset = req.nextUrl.searchParams.get('asset');
   const dl = req.nextUrl.searchParams.has('download');
+  if (asset === 'pdf') return pdf(id, dl);
   const blob = await readBlobFile(id, asset).catch(() => null);
   if (blob) {
     // 파일이 작아서(≤4MB) 통째로 읽고, 아이폰 영상 재생에 필요한 Range 요청도 처리
@@ -37,6 +39,31 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
       'Content-Type': f.type,
       'Cache-Control': 'private, max-age=3600',
       ...(req.nextUrl.searchParams.has('download') ? { 'Content-Disposition': `attachment; filename="4cut-${id}${asset && asset !== 'png' ? `-${asset}` : ''}.${f.ext}"` } : {}),
+    },
+  });
+}
+
+/** 사진 한 장을 담은 2×6인치 PDF (인쇄소·프린터로 바로 뽑기 좋게) */
+async function readImage(id: string, kind: 'png' | null): Promise<{ data: Uint8Array; png: boolean } | null> {
+  const blob = await readBlobFile(id, kind).catch(() => null);
+  if (blob) return { data: new Uint8Array(await new Response(blob.stream).arrayBuffer()), png: blob.ext === 'png' };
+  const f = kind ? await readLocalAsset(id, kind) : await readLocalPhoto(id);
+  return f ? { data: new Uint8Array(f.data), png: f.type === 'image/png' } : null;
+}
+async function pdf(id: string, dl: boolean) {
+  const img = (await readImage(id, 'png')) ?? (await readImage(id, null));
+  if (!img) return new Response('not found', { status: 404 });
+  const doc = await PDFDocument.create();
+  doc.setTitle('4CUT.COMMIT');
+  const pic = img.png ? await doc.embedPng(img.data) : await doc.embedJpg(img.data);
+  const page = doc.addPage([144, 432]); // 2in × 6in
+  page.drawImage(pic, { x: 0, y: 0, width: 144, height: 432 });
+  const bytes = await doc.save();
+  return new Response(bytes as BodyInit, {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Cache-Control': 'private, max-age=3600',
+      'Content-Disposition': `${dl ? 'attachment' : 'inline'}; filename="4cut-${id}.pdf"`,
     },
   });
 }

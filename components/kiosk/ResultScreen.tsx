@@ -16,7 +16,6 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
   const [png, setPng] = useState<string | null>(null);
   const [jpg, setJpg] = useState<string | null>(null);
   const [upload, setUpload] = useState<Upload>({ state: 'uploading' });
-  const [copies, setCopies] = useState(1);
   const [gallery, setGallery] = useState(false);
   const [left, setLeft] = useState(AUTO_RESET_SEC);
   const started = useRef(false);
@@ -180,54 +179,37 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
             </h1>
           </div>
 
-          <div className="cards">
-            <div className="card">
-              <div className="mono" style={{ fontSize: 14, fontWeight: 600 }}>PRINT</div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 17 }}>출력 매수</span>
-                <div className="stepper">
-                  <button aria-label="한 장 빼기" onClick={() => setCopies((c) => Math.max(1, c - 1))}>−</button>
-                  <span>{copies}</span>
-                  <button aria-label="한 장 더하기" onClick={() => setCopies((c) => Math.min(4, c + 1))}>+</button>
-                </div>
-              </div>
-              <button className="btn btn-primary" disabled={!png} onClick={() => window.print()}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z" /></svg>
-                {copies}장 인쇄하기
-              </button>
+          {/* 인쇄 없이 QR 하나: 폰으로 찍으면 사진·PDF·움짤·영상을 받는 페이지로 */}
+          <div className="qr-hero">
+            <div className="qr qr-big">
+              {upload.state === 'done' && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={upload.qr} alt="휴대폰으로 받기 QR 코드" />
+              )}
+              {upload.state === 'uploading' && <GearLoader label="pushing..." size={56} />}
+              {upload.state === 'error' && 'QR 생성 실패'}
             </div>
-
-            <div className="card qr-card" style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-              <div className="qr">
-                {upload.state === 'done' && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={upload.qr} alt="휴대폰 저장용 QR 코드" />
-                )}
-                {upload.state === 'uploading' && <GearLoader label="pushing..." size={44} />}
-                {upload.state === 'error' && 'QR 생성 실패'}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div className="mono" style={{ fontSize: 14, fontWeight: 600 }}>DOWNLOAD</div>
-                {upload.state === 'error' ? (
-                  <>
-                    <div style={{ fontSize: 16 }}>업로드에 실패했어요. 인쇄는 그대로 가능해요.</div>
-                    <button className="btn" style={{ minHeight: 48 }} onClick={() => jpg && doUpload(jpg)}>다시 시도</button>
-                  </>
-                ) : (
-                  <div style={{ fontSize: 17, lineHeight: 1.5 }}>휴대폰 카메라로 찍으면 사진(JPG·PNG)과 움짤·영상을 받을 수 있어요.</div>
-                )}
-                {motion.state === 'making' && <span className="mono muted" style={{ fontSize: 13 }}>움짤·영상 만드는 중...</span>}
-              </div>
+            <div className="qr-copy">
+              <div className="mono" style={{ fontSize: 14, fontWeight: 600 }}>SCAN TO DOWNLOAD</div>
+              {upload.state === 'error' ? (
+                <>
+                  <div style={{ fontSize: 18 }}>업로드에 실패했어요.</div>
+                  <button className="btn" style={{ minHeight: 52 }} onClick={() => jpg && doUpload(jpg)}>다시 시도</button>
+                </>
+              ) : (
+                <>
+                  <b className="qr-title">폰 카메라로 QR을 찍어주세요</b>
+                  <ul className="qr-list">
+                    <li>사진 (PNG)</li>
+                    <li>PDF</li>
+                    <li>움짤 (GIF)</li>
+                    <li>영상</li>
+                  </ul>
+                  <span className="muted" style={{ fontSize: 15 }}>링크에서 바로 저장할 수 있어요. 7일 동안 열려요.</span>
+                </>
+              )}
+              {motion.state === 'making' && <span className="mono muted" style={{ fontSize: 13 }}>움짤·영상 만드는 중...</span>}
             </div>
-          </div>
-
-          <div className="save-row" aria-label="이 기기에 저장">
-            <span className="mono muted">SAVE HERE</span>
-            <a className={`btn${png ? '' : ' is-disabled'}`} href={png ?? undefined} download={`4cut-${session.hash}.png`}>PNG</a>
-            <a className={`btn${motion.gif ? '' : ' is-disabled'}`} href={motion.gif} download={`4cut-${session.hash}.gif`}>움짤 GIF</a>
-            <a className={`btn${motion.video ? '' : ' is-disabled'}`} href={motion.video} download={`4cut-${session.hash}.${motion.videoExt ?? 'webm'}`}>
-              영상 {motion.videoExt ? motion.videoExt.toUpperCase() : ''}
-            </a>
           </div>
 
           <label className="check" style={{ fontSize: 17 }}>
@@ -243,14 +225,6 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
         </section>
       </main>
 
-      {/* 인쇄 전용: 2x6 inch 페이지를 매수만큼 */}
-      <div className="print-area" aria-hidden="true">
-        {png &&
-          Array.from({ length: copies }, (_, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={png} alt="" />
-          ))}
-      </div>
     </div>
   );
 }

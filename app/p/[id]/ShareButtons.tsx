@@ -74,14 +74,14 @@ export default function ShareButtons({ id, url, downloadUrl, assets = {} }: { id
       )}
 
       <div className="m-actions">
-        <a className="btn btn-primary" href={downloadUrl} download={`4cut-${id}.jpg`}>
+        <a className="btn btn-primary" href={assets.png?.downloadUrl ?? downloadUrl} download={`4cut-${id}.${assets.png ? 'png' : 'jpg'}`}>
           <Down />
-          사진 저장 (JPG)
+          사진 저장 {assets.png ? '(PNG)' : '(JPG)'}
         </a>
         <div className="m-grid">
-          <a className={`btn${assets.png ? '' : ' is-wait'}`} href={assets.png?.downloadUrl} download={`4cut-${id}.png`} aria-disabled={!assets.png}>
+          <a className="btn" href={`/files/${id}?asset=pdf&download`} download={`4cut-${id}.pdf`}>
             <Down />
-            PNG
+            PDF
           </a>
           <a className={`btn${assets.gif ? '' : ' is-wait'}`} href={assets.gif?.downloadUrl} download={`4cut-${id}.gif`} aria-disabled={!assets.gif}>
             <Down />
@@ -92,6 +92,9 @@ export default function ShareButtons({ id, url, downloadUrl, assets = {} }: { id
             영상
           </a>
         </div>
+        <a className="m-jpg muted" href={downloadUrl} download={`4cut-${id}.jpg`}>
+          가벼운 JPG로 받기
+        </a>
         {!(assets.gif && assets.video) && <p className="muted" style={{ margin: 0, fontSize: 13 }}>움짤·영상을 만드는 중이에요. 잠시 후 자동으로 나타나요.</p>}
         {canShare && (
           <button className="btn" onClick={share}>
