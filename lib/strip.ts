@@ -1,3 +1,4 @@
+import { ART_PREFIX, BUBBLE_PREFIX, EMOJI_FONT, drawArt, drawBubble, isArt, isBubble, isEmoji, type ArtId } from './art';
 // 네컷 스트립 렌더러 — 미리보기와 최종 출력(인쇄/업로드)이 같은 코드로 그려진다.
 // 출력 해상도: 2x6 inch @300dpi = 600 x 1800 px
 
@@ -1078,6 +1079,16 @@ function stickerFont(s: Sticker) {
 
 export function stickerSize(ctx: CanvasRenderingContext2D, s: Sticker | string) {
   const st: Sticker = typeof s === 'string' ? { id: '', text: s, x: 0, y: 0, rot: 0, dark: true } : s;
+  const k0 = st.scale ?? 1;
+  if (isArt(st.text)) return { w: Math.round(120 * k0), h: Math.round(120 * k0) };
+  if (isEmoji(st.text)) {
+    ctx.font = `${Math.round(84 * k0)}px ${EMOJI_FONT}`;
+    return { w: Math.ceil(ctx.measureText(st.text).width) + 8, h: Math.round(96 * k0) };
+  }
+  if (isBubble(st.text)) {
+    ctx.font = `400 ${Math.round(30 * k0)}px ${POP}`;
+    return { w: Math.ceil(ctx.measureText(st.text.slice(BUBBLE_PREFIX.length)).width) + Math.round(64 * k0), h: Math.round(96 * k0) };
+  }
   if (isLogoStamp(st.text)) {
     const h = Math.round(120 * (st.scale ?? 1));
     return { w: Math.round(h / LOGO_RATIO), h };
@@ -1102,6 +1113,30 @@ function drawSticker(ctx: CanvasRenderingContext2D, s: Sticker) {
     ctx.restore();
     return;
   }
+  if (isArt(s.text)) {
+    const k = s.scale ?? 1;
+    ctx.scale(k, k);
+    drawArt(ctx, s.text.slice(ART_PREFIX.length) as ArtId, 120, s.tone);
+    ctx.restore();
+    return;
+  }
+  if (isEmoji(s.text)) {
+    ctx.font = `${Math.round(84 * (s.scale ?? 1))}px ${EMOJI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.25)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillText(s.text, 0, 4);
+    ctx.restore();
+    return;
+  }
+  if (isBubble(s.text)) {
+    ctx.font = `400 ${Math.round(30 * (s.scale ?? 1))}px ${POP}`;
+    drawBubble(ctx, s.text.slice(BUBBLE_PREFIX.length), w, h, s.tone);
+    ctx.restore();
+    return;
+  }
   ctx.font = stickerFont(s);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1122,6 +1157,41 @@ function drawSticker(ctx: CanvasRenderingContext2D, s: Sticker) {
   ctx.fillStyle = s.tone || s.dark ? '#ffffff' : '#0a0a0a';
   ctx.fillText(s.text, 0, 2);
   ctx.restore();
+}
+
+// ---------- 빠른 다시 그리기: 사진+프레임(무거운 부분)은 캐시, 펜·스티커만 매번 ----------
+let assetGen = 0;
+if (typeof document !== 'undefined' && document.fonts) document.fonts.addEventListener('loadingdone', () => assetGen++);
+const imgIds = new WeakMap<object, number>();
+let imgSeq = 0;
+const idOf = (x: CanvasImageSource | null) => {
+  if (!x) return 0;
+  let v = imgIds.get(x as object);
+  if (!v) imgIds.set(x as object, (v = ++imgSeq));
+  return v;
+};
+const baseCache = new Map<string, HTMLCanvasElement>();
+function baseKey(o: StripOptions) {
+  return [o.frame, o.filter, o.message, o.showDate, o.showHash, o.hash, o.date, assetGen, logos.black ? 1 : 0, ...o.photos.map(idOf)].join('|');
+}
+
+/** 꾸미기 화면용: 바뀐 게 펜/스티커뿐이면 배경은 다시 안 그림 */
+export function renderStripFast(canvas: HTMLCanvasElement, o: StripOptions) {
+  const key = baseKey(o);
+  let base = baseCache.get(key);
+  if (!base) {
+    base = document.createElement('canvas');
+    renderStrip(base, { ...o, stickers: [], doodles: [] });
+    baseCache.set(key, base);
+    while (baseCache.size > 6) baseCache.delete(baseCache.keys().next().value!);
+  }
+  if (canvas.width !== STRIP_W) canvas.width = STRIP_W;
+  if (canvas.height !== STRIP_H) canvas.height = STRIP_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.drawImage(base, 0, 0);
+  if (o.doodles?.length) drawDoodles(ctx, o.doodles);
+  o.stickers.forEach((st) => drawSticker(ctx, st));
 }
 
 export function renderStrip(canvas: HTMLCanvasElement, o: StripOptions) {
@@ -1169,3 +1239,5 @@ export function todayLabel() {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
 }
+
+export { ART_IDS, ART_NAMES, ART_PREFIX, BUBBLE_PREFIX, isArt, isBubble, isEmoji } from './art';

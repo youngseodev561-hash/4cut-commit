@@ -497,3 +497,33 @@ a { color: inherit; }
 @media print { .sound-toggle { display: none !important; } }
 @media (max-width: 760px) { .sound-toggle { width: 36px; height: 36px; top: 8px; } .sound-toggle svg { width: 18px; height: 18px; } }
 @media (orientation: portrait) and (min-width: 761px) { .sound-toggle { top: 14px; width: 46px; height: 46px; } }
+
+/* ---------- 꾸미기: 펜 잉크 레이어 · 그림/이모지 스티커 · 되돌리기 ---------- */
+.ink-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.pen-layer { z-index: 2; }
+.handle { z-index: 3; }
+.art-icon { display: block; }
+.stamp-grid button .art-icon { margin: 0 auto; }
+.group-chips .chip { min-height: 44px; font-size: 14px; }
+.sticker-pick { max-height: 300px; overflow-y: auto; align-content: flex-start; }
+.sticker-pick.is-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.chip.pic { min-height: 64px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--paper); }
+.chip.pic .emoji { font-size: 36px; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.chip.bubble { border-radius: 999px; font-family: "Mochiy Pop One", "IBM Plex Sans KR", sans-serif; font-weight: 400; }
+.chip.bubble:not(.tone) { background: var(--paper); }
+.chip.bubble.tone { color: #fff; }
+.undo-row, .sel-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.undo-row .btn, .sel-tools .btn { min-height: 56px; padding: 0 20px; font-size: 17px; }
+.sel-tools .sublabel { width: 100%; }
+@media (orientation: portrait) and (min-width: 761px) {
+  .sticker-pick { max-height: 360px; }
+  .sticker-pick.is-icons { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .chip.pic { min-height: 72px; }
+  .undo-row .btn, .sel-tools .btn { min-height: 64px; font-size: 19px; }
+}
+@media (max-width: 760px) {
+  .sticker-pick { max-height: 220px; }
+  .sticker-pick.is-icons { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+  .chip.pic { min-height: 54px; }
+  .chip.pic .emoji { font-size: 28px; }
+}

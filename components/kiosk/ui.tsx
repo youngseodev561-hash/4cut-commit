@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ensureFonts, renderStrip, type StripOptions } from '@/lib/strip';
+import { ensureFonts, renderStrip, renderStripFast, type StripOptions } from '@/lib/strip';
 import { Gear } from '@/components/brand';
 
 export function TopBar({ step, right }: { step?: number; right?: React.ReactNode }) {
@@ -48,7 +48,7 @@ export function StripCanvas({ options, className, style, label }: { options: Str
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let alive = true;
-    const draw = () => ref.current && renderStrip(ref.current, options);
+    const draw = () => ref.current && renderStripFast(ref.current, options);
     draw();
     ensureFonts(options.message).then(() => alive && draw());
     return () => {
