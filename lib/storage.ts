@@ -61,6 +61,7 @@ export async function savePhoto(img: Buffer, contentType: 'image/png' | 'image/j
   const full: PhotoMeta = { id, createdAt: new Date().toISOString(), ...meta, url, downloadUrl, ...(blobPath ? { blobPath } : {}) };
   await setJSON(`photo:${id}`, full, retentionDays * 86400);
   await listPush('photos', id, 2000);
+  await archiveAdd({ id, at: full.createdAt, kind: 'photo', ext, path: blobPath ?? `${id}.${ext}`, type: contentType });
   if (!usingBlob) cleanupLocal().catch(() => undefined);
   return full;
 }
@@ -105,7 +106,61 @@ export async function saveAsset(id: string, data: Buffer, contentType: string): 
   const next: PhotoMeta = { ...latest, assets: { ...latest.assets, [t.kind]: { url, downloadUrl, ext: t.ext, type: contentType, ...(blobPath ? { blobPath } : {}) } } };
   const left = Math.max(60, Math.round((Date.parse(meta.createdAt) + retentionDays * 86400_000 - Date.now()) / 1000));
   await setJSON(`photo:${id}`, next, left);
+  await archiveAdd({ id, at: meta.createdAt, kind: t.kind, ext: t.ext, path: blobPath ?? `${id}-${t.kind}.${t.ext}`, type: contentType });
   return next;
+}
+
+// ---------- 기록 보관함: 찍힌 모든 사진·움짤을 기간 제한 없이 목록으로 보관 ----------
+export interface ArchiveItem {
+  id: string;
+  at: string;
+  kind: 'photo' | AssetKind;
+  ext: string;
+  path: string; // Blob 경로 (로컬은 파일 이름)
+  type: string;
+}
+const ARCHIVE = 'archive';
+async function archiveAdd(item: ArchiveItem) {
+  await listPush(ARCHIVE, item, 50000);
+}
+/** 보관함 목록 (최신순). 보관함이 생기기 전 사진도 아직 정보가 남아있으면 같이 넣어줌 */
+export async function listArchive(): Promise<ArchiveItem[]> {
+  const items = await listRange<ArchiveItem>(ARCHIVE, 0, -1);
+  const seen = new Set(items.map((x) => `${x.id}:${x.kind}`));
+  const ids = await listRange<string>('photos', 0, -1);
+  for (const id of ids) {
+    const m = await getMeta(id);
+    if (!m) continue;
+    if (!seen.has(`${id}:photo`)) {
+      const ext = m.blobPath?.endsWith('.png') ? 'png' : 'jpg';
+      items.push({ id, at: m.createdAt, kind: 'photo', ext, path: m.blobPath ?? `${id}.${ext}`, type: ext === 'png' ? 'image/png' : 'image/jpeg' });
+    }
+    for (const [k, a] of Object.entries(m.assets ?? {})) {
+      if (!a || seen.has(`${id}:${k}`)) continue;
+      items.push({ id, at: m.createdAt, kind: k as AssetKind, ext: a.ext, path: a.blobPath ?? `${id}-${k}.${a.ext}`, type: a.type ?? '' });
+    }
+  }
+  return items.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+}
+/** 보관함 파일 읽기 */
+export async function readArchiveFile(p: string): Promise<{ data: Uint8Array; type: string } | null> {
+  if (!/^(photos\/)?[A-Za-z0-9]{10}(-(png|gif|video))?\.(jpg|png|gif|mp4|webm)$/.test(p)) return null;
+  if (usingBlob) {
+    const r = await get(p, { access: BLOB_ACCESS });
+    if (!r || r.statusCode !== 200) return null;
+    return { data: new Uint8Array(await new Response(r.stream).arrayBuffer()), type: r.blob.contentType };
+  }
+  try {
+    const data = await fs.readFile(path.join(PHOTO_DIR, path.basename(p)));
+    return { data, type: '' };
+  } catch {
+    return null;
+  }
+}
+export function archiveAllowed(key: string | null) {
+  const expected = process.env.ADMIN_KEY;
+  if (!expected) return process.env.NODE_ENV !== 'production';
+  return key === expected;
 }
 
 /** 로컬 모드 전용: 딸린 파일 읽기 */

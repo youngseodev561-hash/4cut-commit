@@ -527,3 +527,19 @@ a { color: inherit; }
   .chip.pic { min-height: 54px; }
   .chip.pic .emoji { font-size: 28px; }
 }
+
+/* ---------- 기록 보관함 ---------- */
+.archive { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; display: flex; flex-direction: column; gap: 24px; }
+.archive h1 { font-size: 44px; margin: 6px 0; }
+.archive-login { display: flex; gap: 12px; flex-wrap: wrap; }
+.archive-login input { flex: 1; min-width: 240px; height: 64px; border: 1px solid var(--ink); padding: 0 18px; font-size: 18px; background: var(--paper); color: var(--ink); }
+.archive-err { color: #c0392b; margin: 0; }
+.archive-bar { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.archive-bar b { font-size: 22px; margin-right: auto; }
+.archive-busy { position: relative; border: 1px solid var(--ink); padding: 14px 18px; overflow: hidden; }
+.archive-busy i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--ink); transition: width 0.2s; }
+.archive-days { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.archive-days li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--ink); flex-wrap: wrap; }
+.archive-days li > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.archive-days b { font-size: 22px; }
+.archive-btns { display: flex; gap: 10px; flex-wrap: wrap; }
