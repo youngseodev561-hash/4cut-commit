@@ -2,7 +2,7 @@
 
 import { Gear, GearLoader } from '@/components/brand';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FILTERS, SLOT_ASPECT } from '@/lib/strip';
+import { FILTERS, slotAspect } from '@/lib/strip';
 import { beep, shutter } from '@/lib/sfx';
 import { TOTAL_SHOTS, type Patch, type Session, type Shot } from './session';
 import { ArrowLeft, TopBar } from './ui';
@@ -173,14 +173,16 @@ export default function ShootScreen({ session, patch, onCancel, onDone }: { sess
   return (
     <div className="kiosk dark">
       <TopBar step={2} />
-      <main className="body pad shoot-body" style={{ gap: 32 }}>
+      <main className="body pad shoot-body" style={{ gap: 32, ['--vf-ar' as string]: String(slotAspect(session.frame)) }}>
         <section className="viewfinder">
-          <video ref={videoRef} playsInline muted style={{ display: fake ? 'none' : undefined, filter: FILTERS.find((f) => f.id === session.filter)?.css }} />
-          <div className="vf-guide" style={{ aspectRatio: String(SLOT_ASPECT) }} aria-hidden="true" />
-          {corner({ top: 20, left: 20 }, { borderTopWidth: b, borderLeftWidth: b })}
-          {corner({ top: 20, right: 20 }, { borderTopWidth: b, borderRightWidth: b })}
-          {corner({ bottom: 20, left: 20 }, { borderBottomWidth: b, borderLeftWidth: b })}
-          {corner({ bottom: 20, right: 20 }, { borderBottomWidth: b, borderRightWidth: b })}
+          {/* 실제 사진 칸과 똑같은 비율로 잘라서 보여줌 = 찍히는 그대로 */}
+          <div className="vf-shot">
+            <video ref={videoRef} playsInline muted style={{ display: fake ? 'none' : undefined, filter: FILTERS.find((f) => f.id === session.filter)?.css }} />
+            {corner({ top: 14, left: 14 }, { borderTopWidth: b, borderLeftWidth: b })}
+            {corner({ top: 14, right: 14 }, { borderTopWidth: b, borderRightWidth: b })}
+            {corner({ bottom: 14, left: 14 }, { borderBottomWidth: b, borderLeftWidth: b })}
+            {corner({ bottom: 14, right: 14 }, { borderBottomWidth: b, borderRightWidth: b })}
+          </div>
           <div className="vf-label vf-l" style={{ top: 34, left: 80 }}>
             <span className={shooting ? 'cursor' : ''} style={{ width: 10, height: 10, borderRadius: '50%', background: '#fff' }} />
             {fake ? 'TEST MODE' : 'LIVE · CAM_01'}

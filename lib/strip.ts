@@ -143,6 +143,13 @@ export function slotRects(frame: FrameId): Rect[] {
   return [0, 1, 2, 3].map((i) => ({ x: t.left, y: t.top + i * (h + t.gap), w, h }));
 }
 
+/** 이 프레임에 실제로 찍혀 들어가는 사진 칸의 가로:세로 비율 (테두리 안쪽) */
+export function slotAspect(frame: FrameId) {
+  const r = slotRects(frame)[0];
+  const bw = THEMES[frame].border?.width ?? 0;
+  return (r.w - bw * 2) / (r.h - bw * 2);
+}
+
 /** 촬영 화면 가이드용 기본 비율 */
 export const SLOT_ASPECT = (() => {
   const r = slotRects('terminal')[0];

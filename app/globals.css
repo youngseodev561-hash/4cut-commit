@@ -89,7 +89,8 @@ a { color: inherit; }
 /* ---------- shoot ---------- */
 .viewfinder { flex: 1; position: relative; container-type: size; background: #1a1a1a; overflow: hidden; min-width: 0; }
 .viewfinder video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-.vf-guide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(90cqw, 86cqh * 1.48); border: 1px dashed rgba(255,255,255,0.5); }
+.vf-shot { position: absolute; top: 50%; left: 50%; translate: -50% -50%; aspect-ratio: var(--vf-ar, 1.48); width: min(100cqw, 100cqh * var(--vf-ar, 1.48)); overflow: hidden; background: #111; box-shadow: 0 0 0 1px rgba(255,255,255,0.25); }
+.vf-shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .vf-corner { position: absolute; width: 40px; height: 40px; border: 0 solid #fff; }
 .vf-label { position: absolute; font-family: var(--mono); font-size: 14px; display: flex; gap: 10px; align-items: center; }
 .count { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-shadow: 0 2px 20px rgba(0,0,0,0.5); }
@@ -98,7 +99,7 @@ a { color: inherit; }
 @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
 .shoot-side { width: 300px; display: flex; flex-direction: column; gap: 20px; flex: none; }
 .thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.thumbs > div { aspect-ratio: 1.48; border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12px; color: #999; overflow: hidden; position: relative; }
+.thumbs > div { aspect-ratio: var(--vf-ar, 1.48); border: 1px dashed #555; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12px; color: #999; overflow: hidden; position: relative; }
 .thumbs > div.done { border: 1px solid #fff; }
 .thumbs > div.now { border: 2px solid #fff; color: #fff; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; }
@@ -439,14 +440,17 @@ a { color: inherit; }
 
   /* 촬영: 카메라 크게 위, 아래에 찍힌 컷 · 타이머 · 돌아가기 */
   .shoot-body { flex-direction: column; gap: 22px !important; }
-  .viewfinder { flex: 1 1 auto; min-height: 0; }
+  /* 카메라 화면 = 실제 사진 칸 비율 그대로 (가로) */
+  .viewfinder { flex: none; width: 100%; aspect-ratio: var(--vf-ar, 1.48); max-height: 62%; }
   .vf-tip { font-size: 20px !important; }
   .shoot-go { min-height: 108px !important; font-size: 34px !important; padding: 0 72px !important; }
   .count > span { font-size: 20px !important; }
   .shoot-side { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto; gap: 16px 24px; align-items: end; }
   .shoot-side > :first-child { grid-column: 1 / -1; }
   .shoot-side .log { display: none; }
-  .thumbs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .shoot-side { flex: 1 1 auto; align-content: start; }
+  .thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .thumbs > div { aspect-ratio: var(--vf-ar, 1.48); height: auto; }
   .thumbs > div { font-size: 15px; }
   .shoot-side .seg button { min-height: 64px; font-size: 20px; }
   .shoot-side > .btn { min-height: 64px; }
