@@ -86,7 +86,6 @@ export default function DecorateScreen({ session, patch, onBack, onNext }: { ses
   // 되돌리기 기록: 펜 한 획 / 붙인 스티커·도장 id
   const [history, setHistory] = useState<({ k: 'doodle' } | { k: 'sticker'; id: string })[]>([]);
   const ink = useRef<HTMLCanvasElement>(null);
-  const raf = useRef(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const [big, setBig] = useState(true); // 넓어진 꾸미기 영역을 꽉 채우도록 처음부터 크게
@@ -120,45 +119,53 @@ export default function DecorateScreen({ session, patch, onBack, onNext }: { ses
   }
 
   // ----- 펜 / 도장 레이어 -----
-  // 그리는 중인 획은 위에 얹은 투명 캔버스에 바로 그림 (사진 전체를 다시 그리지 않아서 펜 딜레이가 없음)
-  function paintInk() {
-    raf.current = 0;
-    const c = ink.current;
-    const d = drawing.current;
-    if (!c) return;
+  // 그리는 중인 획은 사진 위 투명 캔버스 두 장(테두리 / 색)에 새로 생긴 조각만 바로 그림
+  // → 사진 전체를 다시 그리지 않고, 화면 갱신을 기다리지도 않아서 펜을 따라 바로 나옴
+  const inkOut = useRef<HTMLCanvasElement>(null);
+  const inkCtx = useRef<{ out: CanvasRenderingContext2D; col: CanvasRenderingContext2D } | null>(null);
+  function prepInk(d: Stroke) {
+    const a = inkOut.current;
+    const b = ink.current;
+    if (!a || !b) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(c.clientWidth * dpr);
-    const h = Math.round(c.clientHeight * dpr);
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
-    }
-    const ctx = c.getContext('2d')!;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    if (!d || d.points.length < 2) return;
-    const k = (c.clientWidth / STRIP_W) * dpr;
-    ctx.setTransform(k, 0, 0, k, 0, 0);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const trace = () => {
-      ctx.beginPath();
-      ctx.moveTo(d.points[0], d.points[1]);
-      if (d.points.length === 2) ctx.lineTo(d.points[0] + 0.1, d.points[1]);
-      for (let i = 2; i < d.points.length; i += 2) ctx.lineTo(d.points[i], d.points[i + 1]);
+    const w = Math.round(b.clientWidth * dpr);
+    const h = Math.round(b.clientHeight * dpr);
+    const k = (b.clientWidth / STRIP_W) * dpr;
+    const get = (c: HTMLCanvasElement) => {
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      const ctx = c.getContext('2d', { desynchronized: true })!;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      return ctx;
     };
-    trace();
-    ctx.strokeStyle = d.color === '#0a0a0a' ? '#ffffff' : 'rgba(10,10,10,0.35)';
-    ctx.lineWidth = d.width + 6;
-    ctx.stroke();
-    trace();
-    ctx.strokeStyle = d.color;
-    ctx.lineWidth = d.width;
-    ctx.stroke();
+    const out = get(a);
+    const col = get(b);
+    out.strokeStyle = d.color === '#0a0a0a' ? '#ffffff' : 'rgba(10,10,10,0.35)';
+    out.lineWidth = d.width + 6;
+    col.strokeStyle = d.color;
+    col.lineWidth = d.width;
+    inkCtx.current = { out, col };
   }
-  const schedule = () => {
-    if (!raf.current) raf.current = requestAnimationFrame(paintInk);
-  };
+  function inkSeg(x0: number, y0: number, x1: number, y1: number) {
+    const c = inkCtx.current;
+    if (!c) return;
+    for (const ctx of [c.out, c.col]) {
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1 === x0 && y1 === y0 ? x1 + 0.1 : x1, y1);
+      ctx.stroke();
+    }
+  }
+  function clearInk() {
+    inkCtx.current = null;
+    for (const c of [inkOut.current, ink.current]) c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+  }
   function onLayerDown(e: React.PointerEvent) {
     const p = toStrip(e);
     if (tab === 'stamp') {
@@ -169,35 +176,42 @@ export default function DecorateScreen({ session, patch, onBack, onNext }: { ses
       return;
     }
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drawing.current = { color: penColor, width: penSize, points: [Math.round(p.x), Math.round(p.y)] };
-    schedule();
+    const d: Stroke = { color: penColor, width: penSize, points: [Math.round(p.x), Math.round(p.y)] };
+    drawing.current = d;
+    rectRef.current = stageRef.current!.getBoundingClientRect();
+    prepInk(d);
+    inkSeg(d.points[0], d.points[1], d.points[0], d.points[1]);
   }
+  const rectRef = useRef<DOMRect | null>(null);
   function onLayerMove(e: React.PointerEvent) {
     const d = drawing.current;
-    if (!d) return;
-    // 애플펜슬은 한 프레임에 여러 점을 보내줌 → 빠짐없이 모아서 부드럽게
-    const evs = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
-    const list = evs.length ? evs : [e.nativeEvent as PointerEvent];
-    const r = stageRef.current!.getBoundingClientRect();
-    for (const ev of list) {
+    const r = rectRef.current;
+    if (!d || !r) return;
+    // 애플펜슬은 한 번에 여러 점을 보내줌 → 빠짐없이 바로 그림
+    const ne = e.nativeEvent as PointerEvent;
+    const evs = ne.getCoalescedEvents?.() ?? [];
+    for (const ev of evs.length ? evs : [ne]) {
       const x = Math.round(Math.max(0, Math.min(STRIP_W, (ev.clientX - r.left) / scale)));
       const y = Math.round(Math.max(0, Math.min(STRIP_H, (ev.clientY - r.top) / scale)));
       const lx = d.points[d.points.length - 2];
       const ly = d.points[d.points.length - 1];
-      if (Math.hypot(x - lx, y - ly) < 1.5) continue;
+      if (Math.abs(x - lx) + Math.abs(y - ly) < 2) continue;
+      inkSeg(lx, ly, x, y);
       d.points.push(x, y);
     }
-    schedule();
   }
   function onLayerUp() {
     const d = drawing.current;
     drawing.current = null;
+    rectRef.current = null;
     if (d) {
       patch({ doodles: [...session.doodles, d] });
       setHistory((h) => [...h, { k: 'doodle' }]);
     }
-    // 본 캔버스가 다시 그려진 다음 프레임에 임시 획 지우기
-    requestAnimationFrame(() => requestAnimationFrame(schedule));
+    // 본 캔버스가 새 획까지 그린 다음 프레임에 임시 획 지우기
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!drawing.current) clearInk();
+    }));
   }
 
   // ----- 되돌리기 -----
@@ -255,6 +269,7 @@ export default function DecorateScreen({ session, patch, onBack, onNext }: { ses
           <div className={`deco-view${big ? ' big' : ''}`} ref={viewRef} onPointerDown={(e) => e.target === e.currentTarget && setSel(null)}>
           <div className={`stage${big ? ' big' : ''}`} ref={stageRef}>
             <StripCanvas options={options} />
+            <canvas ref={inkOut} className="ink-layer" aria-hidden="true" />
             <canvas ref={ink} className="ink-layer" aria-hidden="true" />
             {penMode && <div className="pen-layer" onPointerDown={onLayerDown} onPointerMove={onLayerMove} onPointerUp={onLayerUp} onPointerCancel={onLayerUp} aria-label="사진 위에 그리기" />}
             {session.stickers.map((s) => {
