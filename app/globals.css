@@ -185,7 +185,20 @@ a { color: inherit; }
 .concept-tabs button.on { background: var(--ink); color: var(--paper); }
 .concept-tabs button.on b { font-weight: 700; }
 .concept-tabs button.on span { color: #ccc; }
-.frame-row { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: stretch; gap: 24px; padding: 20px 56px; }
+.frame-scroll { flex: 1; min-height: 0; position: relative; display: flex; }
+.frame-row { flex: 1; min-width: 0; min-height: 0; display: flex; justify-content: safe center; align-items: stretch; gap: 24px; padding: 20px 56px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding: 56px; scrollbar-width: none; }
+.frame-row::-webkit-scrollbar { display: none; }
+.frame-row.is-drag { scroll-snap-type: none; cursor: grabbing; }
+.frame-row .frame-card { scroll-snap-align: start; }
+/* 더 있으면 가장자리에 그림자 + 화살표 */
+.frame-scroll::before, .frame-scroll::after { content: ''; position: absolute; top: 0; bottom: 0; width: 64px; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.frame-scroll::before { left: 0; background: linear-gradient(90deg, var(--paper), transparent); }
+.frame-scroll::after { right: 0; background: linear-gradient(-90deg, var(--paper), transparent); }
+.frame-scroll.can-l::before, .frame-scroll.can-r::after { opacity: 1; }
+.frame-arrow { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; width: 60px; height: 60px; border-radius: 50%; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.15); }
+.frame-arrow.is-l { left: 14px; }
+.frame-arrow.is-r { right: 14px; }
+.frame-scroll.can-l .frame-arrow.is-l, .frame-scroll.can-r .frame-arrow.is-r { display: flex; }
 .frame-row .frame-card { width: 250px; flex: none; }
 
 /* ---------- v2: decorate pen ---------- */
