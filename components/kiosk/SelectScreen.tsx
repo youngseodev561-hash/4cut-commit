@@ -17,7 +17,7 @@ export default function SelectScreen({ session, patch, onRetake, onNext }: { ses
 
   return (
     <div className="kiosk">
-      <TopBar step={3} />
+      <TopBar step={3} onBack={onRetake} />
       <main className="body pad select-body" style={{ gap: 48 }}>
         <section style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>

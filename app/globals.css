@@ -573,3 +573,11 @@ a { color: inherit; }
 .vf-cameo { position: absolute; width: auto; z-index: 1; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25)); animation: cameo-in 0.45s cubic-bezier(.2,1.4,.4,1); transform-origin: bottom right; }
 @keyframes cameo-in { from { transform: translateY(18%) scale(0.85); opacity: 0; } }
 .sticker-pick.is-icons .chip.tone { grid-column: span 2; font-size: 15px; padding: 0 10px; }
+
+/* ---------- 위쪽 뒤로가기 ---------- */
+.top-back { display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 14px 0 8px; margin-right: 14px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 999px; }
+.top-back:disabled { opacity: 0.3; cursor: default; }
+.topbar { gap: 0; }
+.topbar .brand { margin-right: auto; }
+@media (orientation: portrait) and (min-width: 761px) { .top-back { height: 52px; padding: 0 18px 0 10px; font-size: 17px; } }
+@media (max-width: 760px) { .top-back { height: 36px; padding: 0 10px 0 6px; margin-right: 8px; font-size: 13px; } .top-back span { display: none; } }

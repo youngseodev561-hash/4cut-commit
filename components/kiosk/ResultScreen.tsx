@@ -12,7 +12,7 @@ const AUTO_RESET_SEC = 60;
 
 type Upload = { state: 'uploading' } | { state: 'done'; id: string; url: string; qr: string } | { state: 'error' };
 
-export default function ResultScreen({ session, onDone }: { session: Session; onDone: () => void }) {
+export default function ResultScreen({ session, onDone, onBack }: { session: Session; onDone: () => void; onBack: () => void }) {
   const [png, setPng] = useState<string | null>(null);
   const [jpg, setJpg] = useState<string | null>(null);
   const [upload, setUpload] = useState<Upload>({ state: 'uploading' });
@@ -145,6 +145,7 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
   return (
     <div className="kiosk">
       <TopBar
+        onBack={onBack}
         right={
           <div>
             BUILD #{session.hash} · <b>{png ? 'SUCCESS' : 'RUNNING'}</b>
@@ -220,7 +221,10 @@ export default function ResultScreen({ session, onDone }: { session: Session; on
           <div style={{ flex: 1 }} />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span className="mono muted" style={{ fontSize: 14 }}>{left}초 후 처음 화면으로 돌아가요</span>
-            <button className="btn" onClick={onDone}>처음으로</button>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button className="btn" onClick={onBack}>← 꾸미기로</button>
+              <button className="btn" onClick={onDone}>처음으로</button>
+            </div>
           </div>
         </section>
       </main>

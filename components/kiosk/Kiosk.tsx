@@ -74,7 +74,7 @@ export default function Kiosk() {
     case 'decorate':
       return <DecorateScreen session={s} patch={patch} onBack={() => setStep('select')} onNext={() => setStep('result')} />;
     case 'result':
-      return <ResultScreen session={s} onDone={reset} />;
+      return <ResultScreen session={s} onDone={reset} onBack={() => setStep('decorate')} />;
   }
   }
 }

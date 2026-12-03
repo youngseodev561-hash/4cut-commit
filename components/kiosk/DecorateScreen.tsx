@@ -267,7 +267,7 @@ export default function DecorateScreen({ session, patch, onBack, onNext }: { ses
 
   return (
     <div className="kiosk">
-      <TopBar step={4} />
+      <TopBar step={4} onBack={onBack} />
       <main className="body">
         <section className="deco-left">
           <div className={`deco-view${big ? ' big' : ''}`} ref={viewRef} onPointerDown={(e) => e.target === e.currentTarget && setSel(null)}>

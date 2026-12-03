@@ -58,7 +58,7 @@ export default function FrameScreen({ session, patch, onBack, onNext }: { sessio
 
   return (
     <div className="kiosk">
-      <TopBar step={1} />
+      <TopBar step={1} onBack={onBack} />
       <div className="frame-head" style={{ padding: '28px 56px 0', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div className="head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

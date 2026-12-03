@@ -172,7 +172,7 @@ export default function ShootScreen({ session, patch, onCancel, onDone }: { sess
 
   return (
     <div className="kiosk dark">
-      <TopBar step={2} />
+      <TopBar step={2} onBack={onCancel} backDisabled={shooting} />
       <main className="body pad shoot-body" style={{ gap: 32, ['--vf-ar' as string]: String(slotAspect(session.frame)) }}>
         <section className="viewfinder">
           {/* 실제 사진 칸과 똑같은 비율로 잘라서 보여줌 = 찍히는 그대로 */}

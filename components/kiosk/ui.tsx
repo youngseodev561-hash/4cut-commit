@@ -4,9 +4,17 @@ import { useEffect, useRef } from 'react';
 import { ensureFonts, renderStrip, renderStripFast, type StripOptions } from '@/lib/strip';
 import { Gear } from '@/components/brand';
 
-export function TopBar({ step, right }: { step?: number; right?: React.ReactNode }) {
+export function TopBar({ step, right, onBack, backDisabled }: { step?: number; right?: React.ReactNode; onBack?: () => void; backDisabled?: boolean }) {
   return (
     <header className="topbar">
+      {onBack && (
+        <button type="button" className="top-back" onClick={onBack} disabled={backDisabled} aria-label="뒤로 가기">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          <span>뒤로</span>
+        </button>
+      )}
       <div className="brand">
         <span className="brand-logo" aria-hidden="true" />
         4CUT.COMMIT
